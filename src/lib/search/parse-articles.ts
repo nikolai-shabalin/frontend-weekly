@@ -71,7 +71,11 @@ export async function parseDigestArticles(
 	let categorySlug = '';
 	let listIndex = 0;
 
-	const children = tree.children.filter((node) => !SKIP_NODE_TYPES.has(node.type));
+	const children = tree.children
+		.flatMap<RootContent>((node) =>
+			node.type === 'mdxJsxFlowElement' && node.name === 'SubscriberNews' ? node.children : [node],
+		)
+		.filter((node) => !SKIP_NODE_TYPES.has(node.type));
 
 	const pushListItem = (item: ListItem) => {
 		const title = findFirstLinkText(item);

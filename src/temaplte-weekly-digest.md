@@ -18,6 +18,22 @@ mascotMessages: [
 
 import TelegramCTA from '../../components/TelegramCTA.astro';
 
+{/*
+Если есть новости от подписчиков, добавь к импортам:
+import SubscriberNews from '../../components/SubscriberNews.astro';
+
+В начале выпуска вставь:
+<SubscriberNews>
+
+## От подписчиков
+
+### Заголовок новости
+
+Описание со ссылкой на источник.
+
+</SubscriberNews>
+*/}
+
 ## 🧪 HTML и Платформа
 
 ## 🎨 CSS и дизайн

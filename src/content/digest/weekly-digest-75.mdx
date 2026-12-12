@@ -3,7 +3,7 @@ title: "Еженедельный дайджест #75: Новости фронт
 description: "Самые интересные новости из мира фронтенд-разработки за последнюю неделю"
 pubDate: "2026-12-14"
 mascotMessages: [
-  { text: "Фронти на связи — выпуск #75! 🗞️", index: 0 },
+  { text: "Фронти на связи — выпуск #75! Начинаем с новости от подписчиков. 🗞️", index: 0 },
   { text: "Firefox 162 анимирует переходы, а Chrome подводит итоги года в CSS. 🎨", index: 1 },
   { text: "Одно меню для широкого и узкого экрана. Хватит HTML и CSS! ♿", index: 2 },
   { text: "В Anime.js 5 можно править анимации на временной шкале. ✨", index: 3 },
@@ -15,6 +15,21 @@ mascotMessages: [
   { text: "В планах ESLint — правила, которые проверяют сразу несколько файлов. 🧰", index: 9 }
 ]
 ---
+
+import SubscriberNews from '../../components/SubscriberNews.astro';
+import TelegramCTA from '../../components/TelegramCTA.astro';
+
+<SubscriberNews>
+
+## От подписчиков
+
+### AllCrew Figma Workspace подключает ИИ-агентов к открытому макету в Figma
+
+[AllCrew Figma Workspace](https://github.com/mal4i6ka/allcrew-figma-plugin) — плагин с открытым кодом. Через локальный сервер MCP он подключает ИИ-агента к файлу, который дизайнер сейчас открыл в Figma. Агент может читать и менять слои, получать код интерфейса и выгружать дизайн-токены, например значения цветов. Дизайнер управляет доступом на чтение и запись, видит журнал действий и может отменять правки.
+
+Каталог доступных действий занимает мало места в контексте модели, поэтому плагин подходит и для небольших локальных моделей. В [разборе устройства AllCrew и теста вёрстки](https://telegra.ph/Figma-dlya-modeli-s-kontekstom-32k-ustrojstvo-AllCrew-MCP-i-proverka-vyorstki-12-10) авторы сравнили, насколько точно AllCrew и figma-console-mcp воспроизвели один макет с помощью стороннего скилла figma-to-vanilla. Методика и скрипты для повторения теста открыты.
+
+</SubscriberNews>
 
 ## 🧪 HTML и веб-платформа
 
@@ -67,6 +82,8 @@ mascotMessages: [
 
 - Якоб Гросс [показал, как запись в Chrome DevTools меняет измеряемые задержки](https://calendar.perfplanet.com/2026/devtools-papercuts/). Например, во время профилирования браузер может выполнять дополнительную работу для вызовов `console.log()`. Автор собрал [те же проверки в инструкцию для агентов](https://github.com/kurtextrem/devtools-papercuts).
 - Тэмми Эвертс [собрала 11 вопросов о скорости сайтов](https://calendar.perfplanet.com/2026/the-future-of-web-performance-11-questions-in-search-of-answers/). Среди них — почему страницы продолжают тяжелеть и как измерять отклик интерфейса, если после нажатия он ждёт ответа от ИИ.
+
+<TelegramCTA/>
 
 ## 📦 JavaScript
 

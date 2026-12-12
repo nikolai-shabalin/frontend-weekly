@@ -16,7 +16,12 @@ mascotMessages: [
 ]
 ---
 
-## 🎨 Проверка CSS
+import SubscriberNews from '../../components/SubscriberNews.astro';
+import TelegramCTA from '../../components/TelegramCTA.astro';
+
+<SubscriberNews>
+
+## От подписчиков
 
 ### Вышли Stylelint 18 и Stylistic 6
 
@@ -35,6 +40,8 @@ pnpm up @stylistic/stylelint-plugin@latest stylelint@latest
 Если удобнее начать с готового набора правил оформления, добавьте [встроенный пресет `@stylistic/stylelint-plugin/recommended`](https://stylelint-stylistic.github.io/user-guide/configs) в поле `extends`. Пресет будет пополняться по мере развития плагина, а отдельные настройки можно переопределить в своём проекте.
 
 Спасибо firefoxic за новость о релизах Stylelint и Stylistic!
+
+</SubscriberNews>
 
 ## 🧪 HTML и веб-платформа
 
@@ -82,6 +89,8 @@ pnpm up @stylistic/stylelint-plugin@latest stylelint@latest
 
 - [Request Map](https://requestmap.webperf.tools/) помогает увидеть, какие адреса запрашивает страница, а [Third Party Web](https://www.thirdpartyweb.today/) показывает типичную нагрузку от сторонних сервисов. Чтобы уменьшить влияние на интерфейс, можно [изменить порядок загрузки стороннего JavaScript](https://web.dev/articles/optimizing-content-efficiency-loading-third-party-javascript) или вынести подходящие скрипты в отдельный поток с [Partytown](https://partytown.qwik.dev/).
 - В исследовании [скриптов для распознавания браузеров по Canvas](https://nullpt.rs/fingerprinting-bioweapons) нашли код со скрытыми символами Unicode. В них спрятали инструкции, рассчитанные на то, чтобы ИИ отказывался разбирать скрипт. [Fingerprint Garden](https://fingerprint.garden/) показывает найденные примеры, а [BrowserLeaks](https://browserleaks.com/canvas) демонстрирует, какие особенности отрисовки позволяют различать браузеры.
+
+<TelegramCTA/>
 
 ## 📦 JavaScript, среды выполнения и WebAssembly
 

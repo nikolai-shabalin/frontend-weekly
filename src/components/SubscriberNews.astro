@@ -1,0 +1,77 @@
+<section class="subscriber-news">
+  <span class="subscriber-news__bottom-border" aria-hidden="true"></span>
+  <slot />
+</section>
+
+<style>
+  .subscriber-news {
+    --frame-inset: clamp(calc(var(--radius-md) + var(--space-xs)), 3vw, var(--space-xl));
+    --frame-width: 2px;
+    --frame-border: var(--frame-width) solid rgba(var(--accent-rgb), 0.6);
+
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--frame-inset) fit-content(65%) minmax(0, 1fr) var(--frame-inset);
+    margin-block-start: var(--space-md);
+    padding-block-end: var(--frame-inset);
+    overflow-wrap: anywhere;
+  }
+
+  .subscriber-news::before,
+  .subscriber-news::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: var(--frame-border);
+    pointer-events: none;
+  }
+
+  .subscriber-news::before {
+    grid-column: 1 / 2;
+    border-inline-end: 0;
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
+  }
+
+  .subscriber-news::after {
+    grid-column: 3 / -1;
+    border-inline-start: 0;
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  }
+
+  .subscriber-news > :global(*) {
+    grid-column: 2 / -2;
+  }
+
+  .subscriber-news__bottom-border {
+    position: absolute;
+    grid-column: 2 / 3;
+    inset-inline: 0;
+    inset-block-end: 0;
+    border-block-end: var(--frame-border);
+    pointer-events: none;
+  }
+
+  .subscriber-news > :global(h2:first-of-type) {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+    padding: 0.25rem 0.65rem;
+    color: var(--accent-dark);
+    font: 700 var(--text-sm)/1.4 var(--font-accent);
+    border: 1px solid rgba(var(--accent-rgb), 0.6);
+    border-radius: 999px;
+    translate: 0 calc(-50% + var(--frame-width) / 2);
+  }
+
+  .subscriber-news > :global(h2:first-of-type::before) {
+    content: none;
+  }
+
+  .subscriber-news > :global(h2 + h3) {
+    margin-top: 0;
+  }
+
+  .subscriber-news > :global(:last-child) {
+    margin-bottom: 0;
+  }
+</style>
