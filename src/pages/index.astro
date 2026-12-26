@@ -97,10 +97,25 @@ const groupedPosts = otherPosts.reduce((groups, post) => {
         filter: saturate(115%);
       }
 
+      .posts-grid__header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--space-sm) var(--space-lg);
+        margin-bottom: var(--space-xl);
+      }
+
       .posts-grid__heading {
         font-size: var(--text-4xl);
-        margin-bottom: var(--space-xl);
+        margin: 0;
         color: rgb(var(--ink));
+      }
+
+      .posts-grid__summary {
+        font-family: var(--font-accent);
+        font-size: var(--text-base);
+        font-weight: 700;
       }
 
       .posts-grid {
@@ -270,7 +285,10 @@ const groupedPosts = otherPosts.reduce((groups, post) => {
         )}
 
         <section class="posts-grid">
-          <h2 class="posts-grid__heading">Другие выпуски</h2>
+          <div class="posts-grid__header">
+            <h2 class="posts-grid__heading">Другие выпуски</h2>
+            <a class="posts-grid__summary" href="/year-2026-summary/">Итоги 2026 года <span aria-hidden="true">→</span></a>
+          </div>
 
           {Object.entries(groupedPosts).map(([month, posts]) => (
             <div class="month-group">

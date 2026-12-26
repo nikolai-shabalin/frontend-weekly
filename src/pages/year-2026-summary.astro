@@ -1,0 +1,593 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { SITE_TITLE } from '../consts';
+
+export const prerender = true;
+
+// Снимок выпусков № 31–77 из локального архива дайджеста.
+const stats = {
+  totalIssues: 47,
+  totalArticles: 3688,
+  averageArticlesPerIssue: 78.5,
+  firstIssue: { number: 31, date: '2026-02-02', label: '2 февраля' },
+  lastIssue: { number: 77, date: '2026-12-28', label: '28 декабря' },
+  peakMonth: { name: 'Ноябрь', articles: 484 },
+  months: [
+    { name: 'Январь', short: 'Янв', issues: 0, articles: 0 },
+    { name: 'Февраль', short: 'Фев', issues: 4, articles: 260 },
+    { name: 'Март', short: 'Мар', issues: 5, articles: 359 },
+    { name: 'Апрель', short: 'Апр', issues: 4, articles: 237 },
+    { name: 'Май', short: 'Май', issues: 4, articles: 297 },
+    { name: 'Июнь', short: 'Июн', issues: 5, articles: 394 },
+    { name: 'Июль', short: 'Июл', issues: 4, articles: 343 },
+    { name: 'Август', short: 'Авг', issues: 4, articles: 371 },
+    { name: 'Сентябрь', short: 'Сен', issues: 4, articles: 357 },
+    { name: 'Октябрь', short: 'Окт', issues: 4, articles: 331 },
+    { name: 'Ноябрь', short: 'Ноя', issues: 5, articles: 484 },
+    { name: 'Декабрь', short: 'Дек', issues: 4, articles: 255 },
+  ],
+  categories: [
+    { name: 'Инструменты и библиотеки', articles: 864 },
+    { name: 'React и фреймворки', articles: 777 },
+    { name: 'Node.js и другие рантаймы', articles: 552 },
+    { name: 'CSS и дизайн', articles: 353 },
+    { name: 'JavaScript', articles: 325 },
+    { name: 'HTML и веб-платформа', articles: 324 },
+    { name: 'ИИ', articles: 201 },
+    { name: 'TypeScript', articles: 107 },
+    { name: 'Доступность и UX', articles: 74 },
+    { name: 'Безопасность', articles: 43 },
+    { name: 'Графика, игры и WebAssembly', articles: 43 },
+    { name: 'Сообщество и обучение', articles: 21 },
+    { name: 'Разное', articles: 2 },
+    { name: 'От подписчиков', articles: 2 },
+  ],
+};
+
+const formatNumber = new Intl.NumberFormat('ru-RU').format;
+const metrics = [
+  { value: stats.totalIssues, label: 'Выпусков' },
+  { value: stats.totalArticles, label: 'Материалов' },
+  { value: stats.averageArticlesPerIssue, label: 'Материала на выпуск в среднем' },
+];
+const leadingCategory = stats.categories[0];
+---
+
+<!doctype html>
+<html lang="ru">
+  <head>
+    <BaseHead
+      title={`Итоги 2026 года | ${SITE_TITLE}`}
+      description="Годовой отчёт Frontend Weekly. Все выпуски и материалы в цифрах, статистика по месяцам и главным темам."
+    />
+  </head>
+  <body>
+    <Header />
+    <main class="year-summary">
+      <section class="year-hero" aria-labelledby="year-title">
+        <div class="year-intro">
+          <p class="year-kicker">
+            <time datetime={stats.firstIssue.date}>{stats.firstIssue.label}</time>
+            {' – '}
+            <time datetime={stats.lastIssue.date}>{stats.lastIssue.label}</time>
+          </p>
+          <h1 id="year-title">Итоги <span>2026</span></h1>
+          <p class="year-range">
+            Выпуски с <a href={`/weekly-digest-${stats.firstIssue.number}/`}>№ {stats.firstIssue.number}</a>
+            {' по '}<a href={`/weekly-digest-${stats.lastIssue.number}/`}>№ {stats.lastIssue.number}</a>
+          </p>
+        </div>
+        <div class="year-illustration" aria-hidden="true">
+          <img
+            src="/images/frontie/frontie-small.webp"
+            srcset="/images/frontie/frontie-small.webp 200w, /images/frontie/frontie-small@2x.webp 400w"
+            sizes="(max-width: 520px) 24vw, (max-width: 760px) 29vw, 280px"
+            alt=""
+            width="200"
+            height="200"
+          />
+        </div>
+        <dl class="year-metrics">
+          {metrics.map(({ value, label }) => (
+            <div class="year-metric">
+              <dt>{label}</dt>
+              <dd>{formatNumber(value)}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section class="report-panel" aria-labelledby="months-title">
+        <div class="panel-heading">
+          <div>
+            <h2 id="months-title">Дайджест по месяцам</h2>
+            <p>Число материалов</p>
+          </div>
+          <p class="peak-month"><strong>{stats.peakMonth.name}</strong> · {stats.peakMonth.articles} материала. Максимум за год</p>
+        </div>
+
+        <ol class="month-chart" role="list">
+          {stats.months.map((month) => (
+            <li
+              class:list={['month', { 'month--peak': month.name === stats.peakMonth.name }]}
+              style={`--share: ${month.articles / stats.peakMonth.articles * 100}%`}
+            >
+              <span class="month-name">
+                <span class="month-full">{month.name}</span>
+                <span class="month-short" aria-hidden="true">{month.short}</span>
+              </span>
+              <span class="month-value"><span class="sr-only">Материалы </span>{month.articles}</span>
+              <span class="month-issues">
+                <span class="sr-only">Выпуски </span>{month.issues}<span aria-hidden="true"> вып.</span>
+              </span>
+              <span class="month-bar" aria-hidden="true"></span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section class="report-panel" aria-labelledby="topics-title">
+        <div class="panel-heading">
+          <div>
+            <h2 id="topics-title">О чём писали</h2>
+            <p>Число материалов в каждой рубрике.</p>
+          </div>
+        </div>
+        <ol class="topic-chart" role="list">
+          {stats.categories.map((category) => (
+            <li class="topic" style={`--share: ${category.articles / leadingCategory.articles * 100}%`}>
+              <span class="topic-name">{category.name}</span>
+              <strong class="topic-value">{formatNumber(category.articles)}</strong>
+              <span class="topic-track" aria-hidden="true"><span></span></span>
+            </li>
+          ))}
+        </ol>
+        <p class="method">
+          Считали отдельные заметки и пункты подборок со ссылками. Рубрики с близкими названиями объединили.
+        </p>
+      </section>
+
+      <section class="year-signoff" aria-labelledby="signoff-title">
+        <div class="signoff-message">
+          <h2 id="signoff-title">До встречи в 2027-м!</h2>
+          <p>Спасибо, что читали дайджест, делились выпусками и присылали новости.</p>
+          <p>
+            В 2027 году ИИ продолжит менять фронтенд и нашу повседневную работу. Желаю всем фронтендерам
+            легко освоиться в новых условиях, пробовать инструменты в своём темпе и по-прежнему получать
+            удовольствие от работы.
+          </p>
+        </div>
+        <div class="year-links">
+          <a class="year-link year-link--primary" href="/">Все выпуски <span aria-hidden="true">→</span></a>
+          <a class="year-link" href="/year-2025-summary/">Итоги 2025 года</a>
+        </div>
+      </section>
+    </main>
+    <Footer />
+  </body>
+</html>
+
+<style>
+  .year-summary {
+    display: grid;
+    gap: clamp(1.25rem, 3vw, 2.5rem);
+    width: min(100%, 1160px);
+    margin-inline: auto;
+  }
+
+  .year-hero,
+  .report-panel,
+  .year-signoff {
+    --panel-padding: clamp(1.25rem, 4vw, 3rem);
+    padding: var(--panel-padding);
+    border: 2px solid rgba(var(--line), 0.56);
+    border-radius: var(--radius-lg);
+    background: var(--paper-color);
+    box-shadow: var(--shadow-soft);
+  }
+
+  .year-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(12rem, 36%);
+    align-items: center;
+    column-gap: var(--space-md);
+    row-gap: var(--space-xl);
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 86% 20%, rgba(var(--accent-yellow-bg-rgb), 0.38), transparent 49%),
+      radial-gradient(ellipse at 9% 96%, rgba(var(--accent-rgb), 0.13), transparent 59%),
+      var(--paper-color);
+  }
+
+  .signoff-message {
+    flex: 1 1 30rem;
+  }
+
+  .signoff-message p + p {
+    margin-top: var(--space-sm);
+  }
+
+  .year-intro {
+    position: relative;
+    z-index: 1;
+  }
+
+  .year-kicker {
+    margin-bottom: var(--space-md);
+    color: rgb(var(--ink-soft));
+    font: 700 var(--text-sm) var(--font-accent);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .year-intro h1 {
+    margin: 0 0 var(--space-lg);
+    font-size: clamp(1.75rem, 4.1vw, 3.75rem);
+  }
+
+  .year-intro h1 span {
+    display: block;
+    margin-left: -0.035em;
+    color: var(--accent-dark);
+    font-size: clamp(4.4rem, 10.5vw, 9.5rem);
+    line-height: 0.88;
+    letter-spacing: -0.02em;
+  }
+
+  .year-range {
+    margin: 0;
+    color: rgb(var(--ink-soft));
+    font-size: var(--text-base);
+  }
+
+  .year-range a {
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  .year-illustration {
+    position: relative;
+    display: grid;
+    isolation: isolate;
+    place-items: center;
+    min-width: 0;
+  }
+
+  .year-illustration::before {
+    position: absolute;
+    z-index: -1;
+    width: 87%;
+    aspect-ratio: 1;
+    border: 2px dashed rgba(var(--line), 0.85);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(var(--accent-yellow-bg-rgb), 0.42), transparent 70%);
+    content: '';
+  }
+
+  .year-illustration img {
+    width: min(86%, 17.5rem);
+    rotate: 6deg;
+    border-radius: 0;
+    filter: drop-shadow(0 12px 12px rgba(var(--ink), 0.18));
+  }
+
+  .year-metrics {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-sm);
+    margin: 0;
+  }
+
+  .year-metric {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 0.35rem;
+    padding: clamp(0.75rem, 2vw, 1.25rem);
+    border: 1px solid rgba(var(--line), 0.65);
+    border-radius: var(--radius-md);
+    background: var(--paper-color);
+  }
+
+  .year-metric dt {
+    color: rgb(var(--ink-soft));
+    font-size: var(--text-sm);
+    line-height: 1.35;
+  }
+
+  .year-metric dd {
+    margin: 0;
+    font: 400 clamp(1.7rem, 3.65vw, 3.25rem) / 1 var(--font-heading);
+    letter-spacing: -0.035em;
+    white-space: nowrap;
+  }
+
+  .panel-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-sm) var(--space-md);
+    margin-bottom: var(--space-xl);
+  }
+
+  .panel-heading h2,
+  .year-signoff h2 {
+    margin: 0 0 var(--space-xs);
+    font-size: var(--text-2xl);
+    text-wrap: pretty;
+  }
+
+  .panel-heading p,
+  .year-signoff p {
+    margin: 0;
+    color: rgb(var(--ink-soft));
+    font-size: var(--text-base);
+  }
+
+  .panel-heading .peak-month {
+    padding: 0.4rem 0.75rem;
+    border: 1px solid rgba(var(--line), 0.65);
+    border-radius: var(--radius-sm);
+    background: rgba(var(--accent-yellow-bg-rgb), 0.18);
+    font-size: var(--text-sm);
+  }
+
+  .month-chart,
+  .topic-chart {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .month-chart {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--space-xs);
+  }
+
+  .month {
+    display: grid;
+    grid-template:
+      "value" auto
+      "bar" 9rem
+      "name" auto
+      "issues" auto / minmax(0, 1fr);
+    justify-items: center;
+    gap: 0.3rem;
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: 1.3;
+  }
+
+  .month::before,
+  .month-bar {
+    grid-area: bar;
+    width: min(82%, 3.5rem);
+    border-radius: var(--radius-sm);
+  }
+
+  .month::before {
+    background: rgba(var(--line), 0.18);
+    content: '';
+  }
+
+  .month-bar {
+    align-self: end;
+    height: var(--share);
+    background: linear-gradient(0deg, var(--accent-dark), var(--accent));
+  }
+
+  .month--peak .month-bar {
+    background: linear-gradient(0deg, var(--accent), var(--accent-yellow));
+  }
+
+  .month-name {
+    grid-area: name;
+    font-weight: 800;
+  }
+
+  .month-value,
+  .topic-value {
+    font-family: var(--font-accent);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .month-value {
+    grid-area: value;
+  }
+
+  .month-issues {
+    grid-area: issues;
+    color: rgb(var(--ink-soft));
+    font-size: var(--text-xs);
+    white-space: nowrap;
+  }
+
+  .topic-chart {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-xl);
+    row-gap: var(--space-md);
+  }
+
+  .topic {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.4rem var(--space-sm);
+    align-content: end;
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: 1.35;
+  }
+
+  .topic-name {
+    font-weight: 800;
+  }
+
+  .topic-track {
+    grid-column: 1 / -1;
+    height: 0.45rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(var(--line), 0.18);
+  }
+
+  .topic-track span {
+    display: block;
+    width: var(--share);
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--accent-green), var(--accent));
+  }
+
+  .method {
+    margin: var(--space-xl) 0 0;
+    padding-top: var(--space-md);
+    border-top: 2px dashed rgba(var(--line), 0.55);
+    color: rgb(var(--ink-soft));
+    font-size: var(--text-sm);
+  }
+
+  .year-signoff {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-lg);
+    background:
+      linear-gradient(110deg, rgba(var(--accent-yellow-bg-rgb), 0.18), transparent 80%),
+      var(--paper-color);
+  }
+
+  .year-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm) var(--space-md);
+  }
+
+  .year-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    width: fit-content;
+    min-height: 2.75rem;
+    font-size: var(--text-sm);
+    font-weight: 800;
+  }
+
+  .year-link--primary {
+    padding: 0.5rem 1rem;
+    border: 1px solid rgba(var(--line), 0.75);
+    border-radius: 999px 999px 999px 0;
+    background: var(--accent-yellow);
+    color: #301a0c;
+    text-decoration: none;
+  }
+
+  .year-link--primary:hover {
+    color: #301a0c;
+    text-decoration: underline;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .year-hero {
+      background:
+        radial-gradient(ellipse at 86% 20%, rgba(var(--accent-yellow-bg-rgb), 0.22), transparent 50%),
+        radial-gradient(ellipse at 9% 96%, rgba(var(--accent-rgb), 0.1), transparent 59%),
+        var(--paper-color);
+    }
+  }
+
+  @media (min-width: 761px) {
+    .month-full {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .year-hero {
+      grid-template-columns: minmax(0, 1fr) 31%;
+    }
+
+    .year-illustration img {
+      width: 100%;
+    }
+
+    .panel-heading {
+      margin-bottom: var(--space-lg);
+    }
+
+    .month-chart {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-sm);
+    }
+
+    .month {
+      grid-template:
+        "name issues value" auto
+        "bar bar bar" 0.45rem / minmax(0, 1fr) auto 4ch;
+      align-items: baseline;
+      justify-items: start;
+      column-gap: var(--space-sm);
+    }
+
+    .month-short {
+      display: none;
+    }
+
+    .month::before {
+      width: 100%;
+    }
+
+    .month-bar {
+      width: var(--share);
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-dark), var(--accent));
+    }
+
+    .month--peak .month-bar {
+      background: linear-gradient(90deg, var(--accent), var(--accent-yellow));
+    }
+
+    .month-value {
+      justify-self: end;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .year-hero {
+      position: relative;
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--space-lg);
+    }
+
+    .year-illustration {
+      position: absolute;
+      top: var(--panel-padding);
+      right: var(--panel-padding);
+      width: clamp(5rem, 24vw, 7rem);
+    }
+
+    .year-metrics {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .year-metric:last-child {
+      grid-column: 1 / -1;
+    }
+
+    .topic-chart {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
