@@ -1,25 +1,26 @@
 :root {
-  color-scheme: light;
-  --accent: #ef6b2e;
-  --accent-dark: #c84514;
+  color-scheme: light dark;
+  --accent: light-dark(#ef6b2e, #79c9f2);
+  --accent-dark: light-dark(#a93a16, #a5e1ff);
   --accent-rgb: 239, 107, 46;
-  --accent-yellow: #f3bf1f;
+  --accent-yellow: light-dark(#f3bf1f, #c4b5fd);
   --accent-yellow-bg-rgb: 243, 191, 31;
-  --accent-green: #73b648;
-  --accent-red: #d73e31;
-  --bg-color: #f5f0df;
-  --paper-color: #fcf8ed;
+  --accent-green: light-dark(#73b648, #7dd9bb);
+  --accent-red: light-dark(#d73e31, #ff8da1);
+  --bg-color: light-dark(#f5f0df, #11151d);
+  --paper-color: light-dark(#fcf8ed, #1a202b);
   --ink: 48, 26, 12;
   --ink-soft: 95, 67, 42;
-  --muted: 142, 117, 94;
+  --muted: 112, 88, 68;
   --line: 202, 165, 129;
-  --focus-outline-color: #1e130b;
+  --focus-outline-color: light-dark(#1e130b, #c4b5fd);
   --black: 48, 26, 12;
   --gray: 142, 117, 94;
   --gray-dark: 95, 67, 42;
   --gray-light: 252, 248, 237;
   --gray-gradient: rgba(252, 248, 237, 0.8), #f5f0df;
-  --accent-hover: #b63f18;
+  --text-on-bright: #25180e;
+  --accent-hover: light-dark(#b63f18, #d5caff);
 
   --text-xs: clamp(0.75rem, 0.72rem + 0.17vw, 0.88rem);
   --text-sm: clamp(0.88rem, 0.83rem + 0.24vw, 1rem);
@@ -53,27 +54,17 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    color-scheme: dark;
-    --accent: #79c9f2;
-    --accent-dark: #a5e1ff;
     --accent-rgb: 121, 201, 242;
-    --accent-yellow: #c4b5fd;
     --accent-yellow-bg-rgb: 167, 139, 250;
-    --accent-green: #7dd9bb;
-    --accent-red: #ff8da1;
-    --bg-color: #11151d;
-    --paper-color: #1a202b;
     --ink: 237, 240, 248;
     --ink-soft: 196, 204, 222;
     --muted: 151, 163, 185;
     --line: 82, 96, 119;
-    --focus-outline-color: #c4b5fd;
     --black: 237, 240, 248;
     --gray: 151, 163, 185;
     --gray-dark: 196, 204, 222;
     --gray-light: 26, 32, 43;
     --gray-gradient: rgba(26, 32, 43, 0.86), #11151d;
-    --accent-hover: #d5caff;
     --shadow-soft: 0 18px 36px rgba(0, 0, 0, 0.42);
   }
 }
@@ -88,8 +79,7 @@
   scroll-margin-block: 42vh;
 }
 
-::target-text,
-::highlight(search-result) {
+::target-text {
   color: inherit;
   background-color: rgba(var(--accent-yellow-bg-rgb), 0.55);
 }
@@ -222,7 +212,7 @@ a {
 }
 
 a:hover {
-  color: var(--accent-red);
+  color: var(--accent-hover);
 }
 
 strong,

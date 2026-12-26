@@ -1,4 +1,4 @@
-import GithubSlugger from 'github-slugger';
+import type { MarkdownHeading } from 'astro';
 import type { Heading, List, ListItem, Nodes, Root, RootContent } from 'mdast';
 import { toString } from 'mdast-util-to-string';
 import remarkGfm from 'remark-gfm';
@@ -10,6 +10,7 @@ import type { SearchArticle } from './types';
 interface ParseDigestOptions {
 	digestTitle: string;
 	digestSlug: string;
+	headings: MarkdownHeading[];
 }
 
 const SKIP_NODE_TYPES = new Set([
@@ -60,12 +61,15 @@ function collectListItems(list: List): ListItem[] {
 
 export async function parseDigestArticles(
 	body: string,
-	{ digestTitle, digestSlug }: ParseDigestOptions,
+	{ digestTitle, digestSlug, headings }: ParseDigestOptions,
 ): Promise<SearchArticle[]> {
 	const processor = unified().use(remarkParse).use(remarkMdx).use(remarkGfm);
 	const tree = processor.parse(body) as Root;
-	const slugger = new GithubSlugger();
+	const headingsByText = Map.groupBy(headings, (heading) => `${heading.depth}:${flattenText(heading.text)}`);
+	const takeHeadingSlug = (depth: number, title: string) =>
+		headingsByText.get(`${depth}:${title}`)?.shift()?.slug ?? '';
 	const articles: SearchArticle[] = [];
+	const digestHref = `/${digestSlug}/`;
 
 	let category = '';
 	let categorySlug = '';
@@ -87,7 +91,7 @@ export async function parseDigestArticles(
 
 		listIndex += 1;
 		const anchor = categorySlug || `item-${listIndex}`;
-		const href = categorySlug ? `/${digestSlug}/#${categorySlug}` : `/${digestSlug}/`;
+		const href = categorySlug ? `${digestHref}#${categorySlug}` : digestHref;
 
 		articles.push({
 			id: `${digestSlug}#${anchor}-item-${listIndex}`,
@@ -109,14 +113,14 @@ export async function parseDigestArticles(
 
 		if (isHeading(node) && node.depth === 2) {
 			category = flattenText(toString(node));
-			categorySlug = slugger.slug(category);
+			categorySlug = takeHeadingSlug(node.depth, category);
 			index += 1;
 			continue;
 		}
 
 		if (isHeading(node) && node.depth === 3) {
 			const title = flattenText(toString(node));
-			const headingSlug = slugger.slug(title);
+			const headingSlug = takeHeadingSlug(node.depth, title) || categorySlug;
 			const bodyNodes: RootContent[] = [];
 			let cursor = index + 1;
 
@@ -133,13 +137,13 @@ export async function parseDigestArticles(
 
 			if (title) {
 				articles.push({
-					id: `${digestSlug}#${headingSlug}`,
+					id: `${digestSlug}#heading-${index}`,
 					title,
 					body: articleBody,
 					category,
 					digestTitle,
 					digestSlug,
-					href: `/${digestSlug}/#${headingSlug}`,
+					href: headingSlug ? `${digestHref}#${headingSlug}` : digestHref,
 				});
 			}
 

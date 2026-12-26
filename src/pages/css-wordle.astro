@@ -144,7 +144,7 @@ const description = 'Wordle по CSS-свойствам и значениям и
         place-items: center;
         width: 2.25rem;
         aspect-ratio: 1;
-        color: #fff9ec;
+        color: light-dark(#fff9ec, var(--text-on-bright));
         background: var(--accent-dark);
         border-radius: 999px;
         font-family: var(--font-accent);
@@ -182,7 +182,9 @@ const description = 'Wordle по CSS-свойствам и значениям и
       }
 
       .htmlacademy-logo:hover {
-        transform: translateY(-2px);
+        @media (prefers-reduced-motion: no-preference) {
+          transform: translateY(-2px);
+        }
         box-shadow: 0 22px 48px rgba(6, 63, 153, 0.28);
       }
 
@@ -249,8 +251,13 @@ const description = 'Wordle по CSS-свойствам и значениям и
       }
 
       @media (max-width: 760px) {
+        .wordle,
+        .wordle__header,
+        .wordle-shell {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
         .wordle__header {
-          grid-template-columns: 1fr;
           align-items: start;
         }
 
@@ -258,8 +265,10 @@ const description = 'Wordle по CSS-свойствам и значениям и
           font-size: var(--text-4xl);
         }
 
-        .wordle-shell {
-          grid-template-columns: 1fr;
+        .leaderboard__link,
+        .thanks-panel__title,
+        .wordle__title {
+          overflow-wrap: anywhere;
         }
 
         .leaderboard {

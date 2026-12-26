@@ -9,13 +9,20 @@ import { SITE_TITLE } from '../consts';
 <html lang="ru">
 	<head>
 		<BaseHead title={`Результаты поиска — ${SITE_TITLE}`} description="Все статьи дайджестов по поисковому запросу" />
+		<meta name="robots" content="noindex" />
 	</head>
 	<body>
 		<Header />
 		<main class="search-page">
-			<h1>Результаты поиска</h1>
-			<p class="search-page__summary" data-search-page-summary>Введите запрос в поле поиска в шапке.</p>
+			<h1 tabindex="-1" data-search-page-heading>Результаты поиска</h1>
+			<p class="search-page__summary" data-search-page-summary role="status">Введите запрос в поле поиска в шапке.</p>
 			<ul class="search-page__results" data-search-page-results></ul>
+			<nav class="search-page__pagination" aria-label="Страницы результатов" data-search-pagination hidden>
+				<a data-search-prev hidden>Предыдущая</a>
+				<span data-search-page-number></span>
+				<a data-search-next hidden>Следующая</a>
+			</nav>
+			<noscript><p>Для поиска нужен JavaScript. <a href="/">Все выпуски дайджеста</a> доступны на главной.</p></noscript>
 		</main>
 		<Footer />
 	</body>
@@ -24,93 +31,104 @@ import { SITE_TITLE } from '../consts';
 <script>
 	import {
 		MIN_QUERY_LENGTH,
-		articleHref,
-		digestLabel,
-		escapeHtml,
+		allResultsHref,
+		createResultLink,
 		foundCountLabel,
-		highlight,
-		rememberSearchFragment,
 		searchArticles,
 	} from '../lib/search/client';
 
-	async function renderSearchPage() {
-		const summary = document.querySelector('[data-search-page-summary]');
-		const list = document.querySelector('[data-search-page-results]');
+	const pageSize = 30;
+	let renderRequest = 0;
 
-		if (!(summary instanceof HTMLElement) || !(list instanceof HTMLElement)) {
-			return;
+	async function renderSearchPage(moveFocus = false) {
+		const heading = document.querySelector<HTMLElement>('[data-search-page-heading]');
+		const summary = document.querySelector<HTMLElement>('[data-search-page-summary]');
+		const list = document.querySelector<HTMLUListElement>('[data-search-page-results]');
+		const pagination = document.querySelector<HTMLElement>('[data-search-pagination]');
+		const previous = pagination?.querySelector<HTMLAnchorElement>('[data-search-prev]');
+		const next = pagination?.querySelector<HTMLAnchorElement>('[data-search-next]');
+		const pageNumber = pagination?.querySelector<HTMLElement>('[data-search-page-number]');
+
+		if (!heading || !summary || !list || !pagination || !previous || !next || !pageNumber) return;
+
+		const currentRequest = ++renderRequest;
+		const params = new URLSearchParams(location.search);
+		const query = params.get('q')?.trim() ?? '';
+		const requestedPage = Number(params.get('page'));
+
+		if (moveFocus) {
+			heading.focus();
+			heading.scrollIntoView({ block: 'center' });
 		}
 
-		const query = new URLSearchParams(location.search).get('q')?.trim() ?? '';
+		list.replaceChildren();
+		pagination.hidden = true;
 
 		if (query.length < MIN_QUERY_LENGTH) {
 			summary.textContent = 'Введите в шапке хотя бы два символа, чтобы увидеть все совпадения.';
-			list.replaceChildren();
 			return;
 		}
 
 		summary.textContent = 'Ищем…';
-		list.replaceChildren();
 
 		try {
 			const hits = await searchArticles(query);
+			if (currentRequest !== renderRequest || !list.isConnected) return;
 
 			if (hits.length === 0) {
 				summary.textContent = `Ничего не найдено по запросу «${query}»`;
 				return;
 			}
 
-			summary.textContent = foundCountLabel(hits.length, query);
-			list.innerHTML = hits
-				.map((item) => {
-					const category = item.category ? `${escapeHtml(item.category)} · ` : '';
-					return `
-						<li class="search-page__item">
-							<a
-								class="search-page__link"
-								href="${escapeHtml(articleHref(item.href, item.title))}"
-								data-text-fragment="${escapeHtml(item.title)}"
-							>
-								<span class="search-page__title">${highlight(item.title, query)}</span>
-								<span class="search-page__meta">${category}${escapeHtml(digestLabel(item.digestTitle))}</span>
-							</a>
-						</li>
-					`;
-				})
-				.join('');
+			const totalPages = Math.ceil(hits.length / pageSize);
+			const page = Number.isSafeInteger(requestedPage)
+				? Math.min(totalPages, Math.max(1, requestedPage))
+				: 1;
+			const offset = (page - 1) * pageSize;
+			const items = hits.slice(offset, offset + pageSize).map((hit) => {
+				const item = document.createElement('li');
+				item.className = 'search-page__item';
+				item.append(createResultLink(hit, query, 'search-page'));
+				return item;
+			});
+
+			const label = foundCountLabel(hits.length, query);
+			pageNumber.textContent = `Страница ${page} из ${totalPages}`;
+			summary.textContent = totalPages > 1 ? `${label}. ${pageNumber.textContent}.` : label;
+			list.replaceChildren(...items);
+
+			previous.hidden = page <= 1;
+			previous.href = allResultsHref(query, page - 1);
+			next.hidden = page >= totalPages;
+			next.href = allResultsHref(query, page + 1);
+			pagination.hidden = totalPages <= 1;
 		} catch {
-			summary.textContent = 'Не удалось загрузить поиск';
+			if (currentRequest === renderRequest && list.isConnected) {
+				summary.textContent = 'Не удалось загрузить поиск';
+			}
 		}
 	}
 
-	function bindResultClicks() {
-		const list = document.querySelector('[data-search-page-results]');
-		if (!(list instanceof HTMLElement) || list.dataset.bound === 'true') {
-			return;
-		}
+	function setupSearchPage() {
+		const pagination = document.querySelector<HTMLElement>('[data-search-pagination]');
+		if (!pagination || pagination.dataset.ready) return;
 
-		list.dataset.bound = 'true';
-		list.addEventListener('click', (event) => {
-			const link = event.target instanceof Element
-				? event.target.closest('a.search-page__link')
-				: null;
-			if (!(link instanceof HTMLAnchorElement)) {
-				return;
-			}
+		pagination.dataset.ready = 'true';
+		pagination.addEventListener('click', (event) => {
+			const link = event.target instanceof Element ? event.target.closest('a') : null;
+			if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
-			const text = link.dataset.textFragment;
-			if (text) {
-				rememberSearchFragment(text);
-			}
+			event.preventDefault();
+			history.pushState(null, '', link.href);
+			void renderSearchPage(true);
 		});
+
+		void renderSearchPage();
 	}
 
-	document.addEventListener('astro:page-load', () => {
-		bindResultClicks();
-		void renderSearchPage();
-	});
-	bindResultClicks();
-	void renderSearchPage();
+	window.addEventListener('popstate', () => void renderSearchPage());
+	document.addEventListener('astro:page-load', setupSearchPage);
+	setupSearchPage();
 </script>
 
 <style>
@@ -177,5 +195,15 @@ import { SITE_TITLE } from '../consts';
 		background: rgba(var(--accent-yellow-bg-rgb), 0.7);
 		border-radius: 3px;
 		padding: 0 0.1em;
+	}
+
+	.search-page__pagination:not([hidden]) {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: var(--space-md);
+		margin-block: var(--space-xl);
+		font-size: var(--text-sm);
 	}
 </style>

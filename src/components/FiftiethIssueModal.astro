@@ -3,7 +3,7 @@
     Прочитать информацию по праздничному 50 выпуску заново
   </button>
 
-  <dialog class="fiftieth-issue__dialog" data-fiftieth-modal>
+  <dialog class="fiftieth-issue__dialog" data-fiftieth-modal aria-labelledby="fiftieth-issue-title">
     <form class="fiftieth-issue__card" method="dialog">
       <button class="fiftieth-issue__x" type="submit" aria-label="Закрыть">
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -11,7 +11,7 @@
         </svg>
       </button>
       <p class="fiftieth-issue__eyebrow">Праздничный 50 выпуск</p>
-      <h2 class="fiftieth-issue__title">Спасибо, что читаете дайджест</h2>
+      <h2 class="fiftieth-issue__title" id="fiftieth-issue-title">Спасибо, что читаете дайджест</h2>
       <div class="fiftieth-issue__content">
         <p>
           Мне очень приятно, что он может быть полезен для вас.
@@ -70,8 +70,8 @@
     justify-content: center;
     min-height: 2.8rem;
     padding: 0.62rem 1rem;
-    color: #fff9ec;
-    background: linear-gradient(120deg, var(--accent-dark), var(--accent));
+    color: var(--text-on-bright);
+    background: linear-gradient(120deg, var(--accent), var(--accent-yellow));
     border: 2px solid rgba(110, 43, 10, 0.22);
     border-radius: 999px;
     font: 800 var(--text-sm) / 1.15 var(--font-body);
@@ -82,7 +82,9 @@
   .fiftieth-issue__repeat:hover,
   .fiftieth-issue__link:hover,
   .fiftieth-issue__close:hover {
-    transform: translateY(-1px);
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateY(-1px);
+    }
     filter: saturate(112%);
   }
 
@@ -98,7 +100,7 @@
   }
 
   .fiftieth-issue__dialog::backdrop {
-    background: rgba(48, 26, 12, 0.48);
+    background: light-dark(rgba(48, 26, 12, 0.48), rgba(0, 0, 0, 0.62));
     backdrop-filter: blur(4px);
   }
 
@@ -127,7 +129,7 @@
     aspect-ratio: 1;
     padding: 0;
     color: rgb(var(--ink));
-    background: rgba(252, 248, 237, 0.82);
+    background: light-dark(rgba(252, 248, 237, 0.82), rgba(26, 35, 32, 0.82));
     border: 2px solid rgba(var(--line), 0.56);
     border-radius: 999px;
     cursor: pointer;
@@ -144,7 +146,9 @@
   }
 
   .fiftieth-issue__x:hover {
-    transform: translateY(-1px);
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateY(-1px);
+    }
     filter: saturate(112%);
   }
 
@@ -206,35 +210,16 @@
   }
 
   .fiftieth-issue__link {
-    color: #fff9ec;
+    color: var(--text-on-bright);
     background: var(--accent-green);
     border: 2px solid rgba(44, 75, 24, 0.25);
   }
 
   .fiftieth-issue__close {
     color: rgb(var(--ink));
-    background: rgba(252, 248, 237, 0.72);
+    background: light-dark(rgba(252, 248, 237, 0.72), rgba(26, 35, 32, 0.72));
     border: 2px solid rgba(var(--line), 0.56);
     cursor: pointer;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .fiftieth-issue__dialog::backdrop {
-      background: rgba(0, 0, 0, 0.62);
-    }
-
-    .fiftieth-issue__link {
-      color: #11151d;
-      background: var(--accent-green);
-    }
-
-    .fiftieth-issue__close {
-      background: rgba(26, 35, 32, 0.72);
-    }
-
-    .fiftieth-issue__x {
-      background: rgba(26, 35, 32, 0.82);
-    }
   }
 
   @media (max-width: 520px) {

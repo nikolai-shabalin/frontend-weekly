@@ -62,7 +62,7 @@
   .telegram__text .telegram__title {
     margin: 0 0 var(--space-xs);
     font-size: var(--text-xl);
-    color: var(--accent);
+    color: var(--accent-dark);
   }
 
   .telegram__description {
@@ -79,7 +79,7 @@
     justify-content: center;
     padding: var(--space-sm) var(--space-lg);
     background-color: var(--accent);
-    color: white;
+    color: var(--text-on-bright);
     text-decoration: none;
     border-radius: 999px 999px 999px 0;
     font-weight: 700;
@@ -87,8 +87,10 @@
   }
 
   .telegram__button:hover {
-    transform: translateY(-2px);
-    background-color: var(--accent-dark);
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateY(-2px);
+    }
+    background-color: var(--accent-yellow);
   }
 
   @media (max-width: 640px) {

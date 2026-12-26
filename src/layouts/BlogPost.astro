@@ -40,7 +40,9 @@ const {title, description, pubDate, slug = '', mascotMessages = []} = Astro.prop
 
     .home-link:hover {
       color: var(--accent-dark);
-      transform: translateX(-2px);
+      @media (prefers-reduced-motion: no-preference) {
+        transform: translateX(-2px);
+      }
     }
 
     .post__title {
@@ -48,6 +50,8 @@ const {title, description, pubDate, slug = '', mascotMessages = []} = Astro.prop
       line-height: 1.06;
       margin: 0 0 var(--space-lg) 0;
       text-align: left;
+      overflow-wrap: anywhere;
+      hyphens: auto;
     }
 
     .post::before {
@@ -87,12 +91,15 @@ const {title, description, pubDate, slug = '', mascotMessages = []} = Astro.prop
     .content {
       margin: 0 auto;
       max-width: min(100%, 1440px);
+      overflow-wrap: anywhere;
       padding: var(--space-2xl) var(--space-lg);
       background: var(--paper-color);
       border: 2px solid rgba(var(--line), 0.52);
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow-soft);
-      animation: rise-in 0.5s ease both;
+      @media (prefers-reduced-motion: no-preference) {
+        animation: rise-in 0.5s ease both;
+      }
     }
 
     .content :global(h2) {

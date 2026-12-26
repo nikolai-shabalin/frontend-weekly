@@ -46,7 +46,9 @@ const supportUrl = "https://boosty.to/css-space";
   }
 
   .support__link--qr:hover {
-    transform: translateY(-4px);
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateY(-4px);
+    }
   }
 
   .support__link--text {

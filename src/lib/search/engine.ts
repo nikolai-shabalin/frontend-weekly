@@ -1,7 +1,7 @@
 import MiniSearch, { type Options } from 'minisearch';
 import type { SearchArticle } from './types';
 
-export const miniSearchOptions = {
+const miniSearchOptions = {
 	fields: ['title', 'body'],
 	idField: 'id',
 	storeFields: ['title', 'category', 'digestTitle', 'href'],
@@ -18,4 +18,8 @@ export const miniSearchOptions = {
 
 export function createMiniSearch() {
 	return new MiniSearch<SearchArticle>(miniSearchOptions);
+}
+
+export function loadMiniSearch(index: Parameters<typeof MiniSearch.loadJSAsync>[0]) {
+	return MiniSearch.loadJSAsync<SearchArticle>(index, miniSearchOptions);
 }

@@ -1,35 +1,27 @@
-import MiniSearch from 'minisearch';
-import { miniSearchOptions } from './engine';
+import type MiniSearch from 'minisearch';
+import type { SearchArticle } from './types';
 
 export const MIN_QUERY_LENGTH = 2;
-export const MAX_DROPDOWN_RESULTS = 8;
-export const SEARCH_FRAGMENT_KEY = 'search-text-fragment';
 
-const INDEX_URL = `${import.meta.env.BASE_URL}search-index.json`.replace(/\/{2,}/g, '/');
+const BASE_URL = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+let indexPromise: Promise<MiniSearch<SearchArticle>> | null = null;
 
-let indexPromise: Promise<MiniSearch> | null = null;
+type SearchHit = Pick<SearchArticle, 'title' | 'category' | 'digestTitle' | 'href'>;
 
-export interface SearchHit {
-	title: string;
-	category: string;
-	digestTitle: string;
-	href: string;
-}
-
-export async function loadIndex() {
+async function loadIndex() {
 	if (!indexPromise) {
-		indexPromise = fetch(INDEX_URL)
-			.then((response) => {
-				if (!response.ok) {
-					throw new Error(`Failed to load search index: ${response.status}`);
-				}
-				return response.json();
-			})
-			.then((index) => MiniSearch.loadJS(index, miniSearchOptions))
-			.catch((error) => {
-				indexPromise = null;
-				throw error;
-			});
+		indexPromise = Promise.all([
+			fetch(`${BASE_URL}search-index.json`),
+			import('./engine'),
+		]).then(async ([response, { loadMiniSearch }]) => {
+			if (!response.ok) {
+				throw new Error(`Failed to load search index: ${response.status}`);
+			}
+			return loadMiniSearch(await response.json());
+		}).catch((error) => {
+			indexPromise = null;
+			throw error;
+		});
 	}
 
 	return indexPromise;
@@ -45,151 +37,68 @@ export async function searchArticles(query: string): Promise<SearchHit[]> {
 	}));
 }
 
-export function escapeHtml(value: string) {
-	return value
-		.replaceAll('&', '&amp;')
-		.replaceAll('<', '&lt;')
-		.replaceAll('>', '&gt;')
-		.replaceAll('"', '&quot;');
-}
+function highlight(text: string, query: string) {
+	const terms = query.trim().split(/\s+/).filter(Boolean);
+	const pattern = terms.map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+	const fragment = document.createDocumentFragment();
+	let offset = 0;
 
-export function highlight(text: string, query: string) {
-	const escaped = escapeHtml(text);
-	const terms = query
-		.trim()
-		.split(/\s+/)
-		.filter((term) => term.length > 0)
-		.map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-
-	if (terms.length === 0) {
-		return escaped;
+	if (pattern) {
+		for (const match of text.matchAll(new RegExp(pattern, 'gi'))) {
+			fragment.append(text.slice(offset, match.index));
+			const mark = document.createElement('mark');
+			mark.textContent = match[0];
+			fragment.append(mark);
+			offset = match.index + match[0].length;
+		}
 	}
 
-	return escaped.replace(new RegExp(`(${terms.join('|')})`, 'gi'), '<mark>$1</mark>');
+	fragment.append(text.slice(offset));
+	return fragment;
 }
 
-export function digestLabel(title: string) {
-	const match = title.match(/#\d+/);
-	return match ? `Дайджест ${match[0]}` : title;
-}
-
-function encodeTextFragment(text: string) {
-	return encodeURIComponent(text.trim())
-		.replaceAll('-', '%2D')
-		.replaceAll("'", '%27');
-}
-
-export function articleHref(href: string, title: string) {
+function articleHref(href: string, title: string) {
 	const url = new URL(href, window.location.origin);
-	url.hash = `:~:text=${encodeTextFragment(title)}`;
-	return `${url.pathname}${url.hash}`;
+	const text = encodeURIComponent(title.trim()).replaceAll('-', '%2D').replaceAll("'", '%27');
+	return `${url.pathname}${url.search}${url.hash || '#'}:~:text=${text}`;
 }
 
-export function allResultsHref(query: string) {
-	const base = import.meta.env.BASE_URL.endsWith('/')
-		? import.meta.env.BASE_URL
-		: `${import.meta.env.BASE_URL}/`;
-	return `${base}search/?q=${encodeURIComponent(query)}`;
+export function createResultLink(hit: SearchHit, query: string, classPrefix: string) {
+	const link = document.createElement('a');
+	link.className = `${classPrefix}__link`;
+	link.href = articleHref(hit.href, hit.title);
+
+	const title = document.createElement('span');
+	title.className = `${classPrefix}__title`;
+	title.append(highlight(hit.title, query));
+
+	const meta = document.createElement('span');
+	meta.className = `${classPrefix}__meta`;
+	const issue = hit.digestTitle.match(/#\d+/);
+	const digestLabel = issue ? `Дайджест ${issue[0]}` : hit.digestTitle;
+	meta.textContent = hit.category ? `${hit.category} · ${digestLabel}` : digestLabel;
+
+	link.append(title, meta);
+	return link;
 }
 
-export function rememberSearchFragment(text: string) {
-	sessionStorage.setItem(SEARCH_FRAGMENT_KEY, text);
+export function allResultsHref(query: string, page = 1) {
+	const params = new URLSearchParams({ q: query });
+	if (page > 1) {
+		params.set('page', String(page));
+	}
+	return `${BASE_URL}search/?${params}`;
 }
 
-function findTextRange(root: Element, needle: string) {
-	const query = needle.replace(/\s+/g, ' ').trim();
-	if (!query) {
-		return null;
-	}
-
-	const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-		acceptNode(node) {
-			const parent = node.parentElement;
-			if (!parent || parent.closest('[data-search], script, style, noscript')) {
-				return NodeFilter.FILTER_REJECT;
-			}
-			return NodeFilter.FILTER_ACCEPT;
-		},
-	});
-
-	const parts: Array<{ node: Text; start: number }> = [];
-	let haystack = '';
-	let current = walker.nextNode();
-
-	while (current instanceof Text) {
-		parts.push({ node: current, start: haystack.length });
-		haystack += current.nodeValue ?? '';
-		current = walker.nextNode();
-	}
-
-	const index = haystack.toLowerCase().indexOf(query.toLowerCase());
-	if (index === -1) {
-		return null;
-	}
-
-	const endIndex = index + query.length;
-	const range = document.createRange();
-
-	for (const part of parts) {
-		const value = part.node.nodeValue ?? '';
-		const partEnd = part.start + value.length;
-
-		if (index >= part.start && index < partEnd) {
-			range.setStart(part.node, index - part.start);
-		}
-
-		if (endIndex > part.start && endIndex <= partEnd) {
-			range.setEnd(part.node, endIndex - part.start);
-			break;
-		}
-	}
-
-	return range;
-}
-
-export function applySearchHighlight() {
-	if ('highlights' in CSS) {
-		CSS.highlights.delete('search-result');
-	}
-
-	const text = sessionStorage.getItem(SEARCH_FRAGMENT_KEY);
-	sessionStorage.removeItem(SEARCH_FRAGMENT_KEY);
-
-	if (!text || !('highlights' in CSS)) {
-		return;
-	}
-
-	const root = document.querySelector('.content') ?? document.querySelector('main');
-	if (!(root instanceof HTMLElement)) {
-		return;
-	}
-
-	const range = findTextRange(root, text);
-	if (!range) {
-		return;
-	}
-
-	CSS.highlights.set('search-result', new Highlight(range));
-
-	const target = range.startContainer instanceof Element
-		? range.startContainer
-		: range.startContainer.parentElement;
-	target?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' });
-}
+const pluralRules = new Intl.PluralRules('ru');
 
 export function foundCountLabel(count: number, query: string) {
-	const mod10 = count % 10;
-	const mod100 = count % 100;
-	let verb = 'Найдено';
-	let noun = 'статей';
-
-	if (mod10 === 1 && mod100 !== 11) {
-		verb = 'Найдена';
-		noun = 'статья';
-	} else if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
-		verb = 'Найдены';
-		noun = 'статьи';
+	switch (pluralRules.select(count)) {
+		case 'one':
+			return `Найдена ${count} статья по запросу «${query}»`;
+		case 'few':
+			return `Найдены ${count} статьи по запросу «${query}»`;
+		default:
+			return `Найдено ${count} статей по запросу «${query}»`;
 	}
-
-	return `${verb} ${count} ${noun} по запросу «${query}»`;
 }

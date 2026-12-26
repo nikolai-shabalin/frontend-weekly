@@ -1,4 +1,4 @@
-import { getCollection } from 'astro:content';
+import { getCollection, render } from 'astro:content';
 import { createMiniSearch } from '../lib/search/engine';
 import { parseDigestArticles } from '../lib/search/parse-articles';
 
@@ -11,9 +11,11 @@ export async function GET() {
 			continue;
 		}
 
+		const { headings } = await render(post);
 		const articles = await parseDigestArticles(post.body ?? '', {
 			digestTitle: post.data.title,
 			digestSlug: post.id,
+			headings,
 		});
 		miniSearch.addAll(articles);
 	}

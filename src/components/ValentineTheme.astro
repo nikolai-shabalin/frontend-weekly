@@ -8,14 +8,14 @@
 
 <!-- Декоративные фоновые сердечки -->
 <div class="valentine-bg" aria-hidden="true">
-  <span class="valentine-bg__heart" style="left:5%;animation-delay:0s;font-size:1.5rem;">♥</span>
-  <span class="valentine-bg__heart" style="left:15%;animation-delay:2s;font-size:1rem;">♥</span>
-  <span class="valentine-bg__heart" style="left:25%;animation-delay:4s;font-size:2rem;">♥</span>
-  <span class="valentine-bg__heart" style="left:40%;animation-delay:1s;font-size:1.2rem;">♥</span>
-  <span class="valentine-bg__heart" style="left:55%;animation-delay:3s;font-size:1.8rem;">♥</span>
-  <span class="valentine-bg__heart" style="left:70%;animation-delay:5s;font-size:1rem;">♥</span>
-  <span class="valentine-bg__heart" style="left:80%;animation-delay:2.5s;font-size:1.5rem;">♥</span>
-  <span class="valentine-bg__heart" style="left:92%;animation-delay:0.5s;font-size:1.3rem;">♥</span>
+  <span class="valentine-bg__heart" style="left:5%;--drift-delay:0s;font-size:1.5rem;">♥</span>
+  <span class="valentine-bg__heart" style="left:15%;--drift-delay:2s;font-size:1rem;">♥</span>
+  <span class="valentine-bg__heart" style="left:25%;--drift-delay:4s;font-size:2rem;">♥</span>
+  <span class="valentine-bg__heart" style="left:40%;--drift-delay:1s;font-size:1.2rem;">♥</span>
+  <span class="valentine-bg__heart" style="left:55%;--drift-delay:3s;font-size:1.8rem;">♥</span>
+  <span class="valentine-bg__heart" style="left:70%;--drift-delay:5s;font-size:1rem;">♥</span>
+  <span class="valentine-bg__heart" style="left:80%;--drift-delay:2.5s;font-size:1.5rem;">♥</span>
+  <span class="valentine-bg__heart" style="left:92%;--drift-delay:0.5s;font-size:1.3rem;">♥</span>
 </div>
 
 <!-- Контейнер для анимации сердечек при клике -->
@@ -98,14 +98,16 @@
   .valentine-bg__heart {
     position: absolute;
     bottom: -2rem;
-    color: #f8bbd0;
+    color: light-dark(#f8bbd0, #880e4f);
     opacity: 0.35;
-    animation: valentine-float 12s ease-in-out infinite;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: valentine-float 3s ease-in-out;
+      animation-delay: calc(var(--drift-delay, 0s) * 0.2);
+    }
   }
 
   @media (prefers-color-scheme: dark) {
     .valentine-bg__heart {
-      color: #880e4f;
       opacity: 0.2;
     }
   }
@@ -139,7 +141,12 @@
     position: absolute;
     pointer-events: none;
     font-size: 1.5rem;
-    animation: click-heart-rise 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+    display: none;
+
+    @media (prefers-reduced-motion: no-preference) {
+      display: block;
+      animation: click-heart-rise 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+    }
     z-index: 9999;
     will-change: transform, opacity;
   }
@@ -160,6 +167,8 @@
 </style>
 
 <script>
+  const allowMotion = window.matchMedia('(prefers-reduced-motion: no-preference)');
+
   document.addEventListener('astro:page-load', () => {
     const overlay = document.getElementById('hearts-overlay');
     if (!overlay) return;
@@ -211,6 +220,8 @@
     if (!content) return;
 
     content.addEventListener('click', (e: Event) => {
+      if (!allowMotion.matches) return;
+
       const me = e as MouseEvent;
       const target = me.target as HTMLElement;
       const link = target.closest('a');

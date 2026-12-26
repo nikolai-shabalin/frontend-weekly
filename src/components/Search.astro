@@ -1,16 +1,18 @@
 ---
 const searchId = 'site-search';
 const resultsId = 'site-search-results';
+const formId = 'site-search-form';
+const searchPage = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}search/`;
 ---
 
-<div class="search" data-search>
+<search class="search" data-search>
   <button
     type="button"
     class="search__toggle"
     data-search-toggle
     aria-label="Открыть поиск"
     aria-expanded="false"
-    aria-controls={searchId}
+    aria-controls={formId}
   >
     <svg class="search__icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"></circle>
@@ -18,104 +20,89 @@ const resultsId = 'site-search-results';
     </svg>
   </button>
 
-  <div class="search__box" data-search-box>
+  <form id={formId} class="search__box" action={searchPage} method="get">
     <label class="sr-only" for={searchId}>Поиск по статьям</label>
     <input
       id={searchId}
       class="search__input"
       data-search-input
       type="search"
+      name="q"
       placeholder="Поиск по статьям"
       autocomplete="off"
       autocorrect="off"
       spellcheck="false"
-      role="combobox"
-      aria-autocomplete="list"
-      aria-expanded="false"
-      aria-controls={resultsId}
-      aria-keyshortcuts="Control+K Meta+K"
+      enterkeyhint="search"
+      minlength="2"
+      required
     />
-    <kbd class="search__hotkey" data-search-hotkey>Ctrl K</kbd>
-    <div
-      class="search__dropdown"
-      data-search-dropdown
-      hidden
-    >
-      <div class="search__status" data-search-status hidden></div>
-      <ul
-        class="search__results"
-        id={resultsId}
-        data-search-results
-        role="listbox"
-      ></ul>
+    <kbd class="search__hotkey" data-search-hotkey aria-hidden="true" hidden>Ctrl K</kbd>
+    <button class="search__submit" type="submit" aria-label="Найти статьи">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"></circle>
+        <path d="M16.5 16.5 21 21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path>
+      </svg>
+    </button>
+    <p class="sr-only" data-search-status role="status"></p>
+    <div class="search__dropdown" data-search-dropdown hidden>
+      <div class="search__status" data-search-message aria-hidden="true" hidden></div>
+      <ul class="search__results" id={resultsId} data-search-results role="listbox" aria-label="Статьи" tabindex="-1" hidden></ul>
       <div class="search__more" data-search-more hidden>
-        <a class="search__more-link" data-search-more-link href="/search/">Посмотреть все</a>
+        <a class="search__more-link" data-search-more-link href={searchPage}>Посмотреть все</a>
       </div>
     </div>
-  </div>
-</div>
+  </form>
+</search>
 
 <script>
   import {
-    MAX_DROPDOWN_RESULTS,
     MIN_QUERY_LENGTH,
     allResultsHref,
-    applySearchHighlight,
-    articleHref,
-    digestLabel,
-    escapeHtml,
-    highlight,
-    loadIndex,
-    rememberSearchFragment,
+    createResultLink,
+    foundCountLabel,
     searchArticles,
-    type SearchHit,
   } from '../lib/search/client';
 
+  const maxSuggestions = 8;
   let documentAbort: AbortController | null = null;
 
-  function isMacPlatform() {
-    return /Mac|iPhone|iPad/.test(navigator.platform);
-  }
-
   function setupSearch() {
-    const root = document.querySelector('[data-search]');
-    const input = document.querySelector('[data-search-input]');
-    const toggle = document.querySelector('[data-search-toggle]');
-    const dropdown = document.querySelector('[data-search-dropdown]');
-    const results = document.querySelector('[data-search-results]');
-    const status = document.querySelector('[data-search-status]');
-    const more = document.querySelector('[data-search-more]');
-    const moreLink = document.querySelector('[data-search-more-link]');
-    const hotkey = document.querySelector('[data-search-hotkey]');
+    const root = document.querySelector<HTMLElement>('[data-search]');
+    const input = root?.querySelector<HTMLInputElement>('[data-search-input]');
+    const form = input?.form;
+    const toggle = root?.querySelector<HTMLButtonElement>('[data-search-toggle]');
+    const dropdown = root?.querySelector<HTMLElement>('[data-search-dropdown]');
+    const results = root?.querySelector<HTMLUListElement>('[data-search-results]');
+    const status = root?.querySelector<HTMLElement>('[data-search-status]');
+    const message = root?.querySelector<HTMLElement>('[data-search-message]');
+    const more = root?.querySelector<HTMLElement>('[data-search-more]');
+    const moreLink = root?.querySelector<HTMLAnchorElement>('[data-search-more-link]');
+    const hotkey = root?.querySelector<HTMLElement>('[data-search-hotkey]');
 
-    if (
-      !(root instanceof HTMLElement) ||
-      !(input instanceof HTMLInputElement) ||
-      !(toggle instanceof HTMLButtonElement) ||
-      !(dropdown instanceof HTMLElement) ||
-      !(results instanceof HTMLElement) ||
-      !(status instanceof HTMLElement) ||
-      !(more instanceof HTMLElement) ||
-      !(moreLink instanceof HTMLAnchorElement)
-    ) {
+    if (!root || root.hasAttribute('data-ready') || !input || !form || !toggle || !dropdown ||
+        !results || !status || !message || !more || !moreLink || !hotkey) {
       return;
     }
 
     documentAbort?.abort();
     documentAbort = new AbortController();
     const { signal } = documentAbort;
-
+    let options: HTMLAnchorElement[] = [];
     let activeIndex = -1;
-    let currentHrefs: string[] = [];
+    let request = 0;
 
-    if (hotkey instanceof HTMLElement) {
-      hotkey.textContent = isMacPlatform() ? '⌘K' : 'Ctrl K';
-    }
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-expanded', 'false');
+    input.setAttribute('aria-controls', results.id);
+    input.setAttribute('aria-keyshortcuts', 'Control+K Meta+K');
+    root.setAttribute('data-ready', '');
 
-    const pageQuery = new URLSearchParams(location.search).get('q')?.trim() ?? '';
-    const isSearchPage = location.pathname.replace(/\/+$/, '').endsWith('/search');
-    if (isSearchPage && pageQuery && input.value !== pageQuery) {
-      input.value = pageQuery;
+    hotkey.textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
+    hotkey.hidden = false;
+
+    if (location.pathname.replace(/\/?$/, '/') === new URL(form.action).pathname) {
+      input.value = new URLSearchParams(location.search).get('q')?.trim() ?? '';
     }
 
     const setOpen = (open: boolean) => {
@@ -124,214 +111,153 @@ const resultsId = 'site-search-results';
       toggle.setAttribute('aria-label', open ? 'Закрыть поиск' : 'Открыть поиск');
     };
 
-    const setDropdownOpen = (open: boolean) => {
-      dropdown.hidden = !open;
-      input.setAttribute('aria-expanded', String(open));
+    const clearSuggestions = () => {
+      dropdown.hidden = true;
+      results.hidden = true;
+      more.hidden = true;
+      message.hidden = true;
+      status.textContent = '';
+      activeIndex = -1;
+      options = [];
+      input.removeAttribute('aria-activedescendant');
+      input.setAttribute('aria-expanded', 'false');
+      results.replaceChildren();
     };
 
-    const hideMore = () => {
-      more.hidden = true;
+    const close = () => {
+      request += 1;
+      clearSuggestions();
+      setOpen(false);
     };
 
     const setActive = (index: number) => {
-      const options = results.querySelectorAll('[role="option"]');
+      options[activeIndex]?.setAttribute('aria-selected', 'false');
+      const option = options[index];
+      option.setAttribute('aria-selected', 'true');
+      input.setAttribute('aria-activedescendant', option.id);
+      option.scrollIntoView({ block: 'nearest' });
       activeIndex = index;
-      options.forEach((option, optionIndex) => {
-        const isActive = optionIndex === index;
-        option.classList.toggle('is-active', isActive);
-        option.setAttribute('aria-selected', String(isActive));
-        if (isActive) {
-          input.setAttribute('aria-activedescendant', option.id);
-          option.scrollIntoView({ block: 'nearest' });
-        }
-      });
-
-      if (index < 0) {
-        input.removeAttribute('aria-activedescendant');
-      }
     };
 
-    const showStatus = (message: string) => {
-      status.hidden = false;
-      status.textContent = message;
-      results.replaceChildren();
-      hideMore();
-      currentHrefs = [];
-      activeIndex = -1;
-      input.removeAttribute('aria-activedescendant');
-      setDropdownOpen(true);
-    };
-
-    const renderResults = (items: SearchHit[], query: string, total: number) => {
-      status.hidden = true;
-      currentHrefs = items.map((item) => item.href);
-      results.innerHTML = items
-        .map((item, index) => {
-          const category = item.category ? `${escapeHtml(item.category)} · ` : '';
-          return `
-            <li class="search__result" role="option" id="site-search-option-${index}" aria-selected="false">
-              <a
-                class="search__link"
-                href="${escapeHtml(articleHref(item.href, item.title))}"
-                data-text-fragment="${escapeHtml(item.title)}"
-              >
-                <span class="search__title">${highlight(item.title, query)}</span>
-                <span class="search__meta">${category}${escapeHtml(digestLabel(item.digestTitle))}</span>
-              </a>
-            </li>
-          `;
-        })
-        .join('');
-
-      if (total > MAX_DROPDOWN_RESULTS) {
-        more.hidden = false;
-        moreLink.href = allResultsHref(query);
-        moreLink.textContent = `Посмотреть все (${total})`;
-      } else {
-        hideMore();
-      }
-
-      setDropdownOpen(true);
-      setActive(-1);
+    const showMessage = (text: string) => {
+      message.textContent = text;
+      message.hidden = false;
+      status.textContent = text;
+      dropdown.hidden = false;
     };
 
     const runSearch = async () => {
+      const currentRequest = ++request;
       const query = input.value.trim();
+      clearSuggestions();
 
-      if (query.length < MIN_QUERY_LENGTH) {
-        setDropdownOpen(false);
-        results.replaceChildren();
-        status.hidden = true;
-        hideMore();
-        currentHrefs = [];
-        return;
-      }
+      if (query.length < MIN_QUERY_LENGTH) return;
 
       try {
         const hits = await searchArticles(query);
-        const items = hits.slice(0, MAX_DROPDOWN_RESULTS);
+        if (signal.aborted || currentRequest !== request) return;
 
-        if (items.length === 0) {
-          showStatus('Ничего не найдено');
+        if (hits.length === 0) {
+          showMessage('Ничего не найдено');
           return;
         }
 
-        renderResults(items, query, hits.length);
+        const items = hits.slice(0, maxSuggestions).map((hit, index) => {
+          const item = document.createElement('li');
+          item.setAttribute('role', 'presentation');
+
+          const link = createResultLink(hit, query, 'search');
+          link.id = `${results.id}-option-${index}`;
+          link.tabIndex = -1;
+          link.setAttribute('role', 'option');
+          link.setAttribute('aria-selected', 'false');
+          options.push(link);
+
+          item.append(link);
+          return item;
+        });
+
+        results.replaceChildren(...items);
+        results.hidden = false;
+        more.hidden = hits.length <= maxSuggestions;
+        moreLink.href = allResultsHref(query);
+        moreLink.textContent = `Посмотреть все (${hits.length})`;
+        dropdown.hidden = false;
+        input.setAttribute('aria-expanded', 'true');
+        status.textContent = foundCountLabel(hits.length, query);
       } catch {
-        showStatus('Не удалось загрузить поиск');
+        if (!signal.aborted && currentRequest === request) {
+          showMessage('Не удалось загрузить поиск');
+        }
       }
     };
 
     const openAndFocus = () => {
       setOpen(true);
-      input.focus();
-      void loadIndex();
-      void runSearch();
+      if (document.activeElement === input) {
+        void runSearch();
+      } else {
+        input.focus();
+      }
     };
 
-    toggle.addEventListener('click', (event) => {
-      event.stopPropagation();
+    toggle.addEventListener('click', () => {
       if (root.classList.contains('is-open')) {
-        setOpen(false);
-        setDropdownOpen(false);
-        input.blur();
-        return;
+        close();
+      } else {
+        openAndFocus();
       }
-      openAndFocus();
     }, { signal });
 
     input.addEventListener('focus', () => {
       setOpen(true);
-      void loadIndex();
       void runSearch();
     }, { signal });
 
-    input.addEventListener('input', () => {
-      void runSearch();
+    input.addEventListener('input', (event) => {
+      if (!(event instanceof InputEvent) || !event.isComposing) {
+        void runSearch();
+      }
     }, { signal });
+
+    input.addEventListener('compositionend', () => void runSearch(), { signal });
 
     input.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') {
-        setDropdownOpen(false);
-        setOpen(false);
-        input.blur();
-        return;
-      }
+      // Safari can dispatch compositionend before the Enter that confirms the candidate.
+      if (event.isComposing || (event.key === 'Enter' && event.keyCode === 229)) return;
 
-      if (event.key === 'Enter') {
-        const query = input.value.trim();
-        if (query.length < MIN_QUERY_LENGTH) {
-          return;
-        }
-
+      if (event.key === 'Enter' && options[activeIndex]) {
         event.preventDefault();
-
-        if (activeIndex >= 0) {
-          const optionLink = results.querySelector(`#site-search-option-${activeIndex} a`);
-          if (optionLink instanceof HTMLAnchorElement) {
-            optionLink.click();
-          }
-          return;
-        }
-
-        window.location.assign(allResultsHref(query));
-        return;
+        options[activeIndex].click();
       }
 
-      if (dropdown.hidden || currentHrefs.length === 0) {
-        return;
-      }
-
-      if (event.key === 'ArrowDown') {
+      if (options.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
         event.preventDefault();
-        setActive(activeIndex < 0 ? 0 : (activeIndex + 1) % currentHrefs.length);
-        return;
-      }
-
-      if (event.key === 'ArrowUp') {
-        event.preventDefault();
-        setActive(
-          activeIndex < 0
-            ? currentHrefs.length - 1
-            : (activeIndex - 1 + currentHrefs.length) % currentHrefs.length,
-        );
+        const next = event.key === 'ArrowDown'
+          ? (activeIndex + 1) % options.length
+          : (activeIndex < 0 ? options.length - 1 : (activeIndex - 1 + options.length) % options.length);
+        setActive(next);
       }
     }, { signal });
 
-    results.addEventListener('click', (event) => {
-      const link = event.target instanceof Element
-        ? event.target.closest('a.search__link')
-        : null;
-      if (!(link instanceof HTMLAnchorElement)) {
-        return;
-      }
+    root.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || event.isComposing || !root.classList.contains('is-open')) return;
 
-      const text = link.dataset.textFragment;
-      if (text) {
-        rememberSearchFragment(text);
-      }
+      event.preventDefault();
+      (toggle.getClientRects().length ? toggle : input).focus();
+      close();
     }, { signal });
 
-    results.addEventListener('mousemove', (event) => {
-      const option = event.target instanceof Element
-        ? event.target.closest('[role="option"]')
-        : null;
-      if (!option) {
-        return;
-      }
-      const options = [...results.querySelectorAll('[role="option"]')];
-      const index = options.indexOf(option);
-      if (index >= 0 && index !== activeIndex) {
-        setActive(index);
+    root.addEventListener('focusout', (event) => {
+      if (!root.contains(event.relatedTarget instanceof Node ? event.relatedTarget : null)) {
+        close();
       }
     }, { signal });
 
     document.addEventListener('click', (event) => {
-      if (!(event.target instanceof Node) || root.contains(event.target)) {
-        return;
+      if (event.target instanceof Node && !root.contains(event.target) && root.classList.contains('is-open')) {
+        close();
       }
-      setDropdownOpen(false);
-      setOpen(false);
     }, { signal });
 
     document.addEventListener('keydown', (event) => {
@@ -342,16 +268,14 @@ const resultsId = 'site-search-results';
     }, { signal });
   }
 
-  document.addEventListener('astro:page-load', () => {
-    setupSearch();
-    applySearchHighlight();
-  });
+  document.addEventListener('astro:page-load', setupSearch);
   setupSearch();
-  applySearchHighlight();
 </script>
 
 <style>
   .search {
+    --search-border: light-dark(rgba(44, 75, 24, 0.18), rgba(var(--line), 0.55));
+    --search-hover: light-dark(rgba(var(--accent-yellow-bg-rgb), 0.28), rgba(var(--accent-yellow-bg-rgb), 0.16));
     position: relative;
     flex: 1 1 12rem;
     min-width: 0;
@@ -364,9 +288,9 @@ const resultsId = 'site-search-results';
     width: 2.4rem;
     height: 2.4rem;
     padding: 0;
-    border: 2px solid rgba(44, 75, 24, 0.18);
+    border: 2px solid var(--search-border);
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.45);
+    background: light-dark(rgba(255, 255, 255, 0.45), rgba(0, 0, 0, 0.28));
     color: rgb(var(--ink));
     cursor: pointer;
   }
@@ -379,10 +303,10 @@ const resultsId = 'site-search-results';
   .search__input {
     width: 100%;
     height: 2.4rem;
-    padding: 0 3.1rem 0 0.9rem;
-    border: 2px solid rgba(44, 75, 24, 0.18);
+    padding: 0 5.3rem 0 0.9rem;
+    border: 2px solid var(--search-border);
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.55);
+    background: light-dark(rgba(255, 255, 255, 0.55), rgba(0, 0, 0, 0.28));
     color: rgb(var(--ink));
     font: inherit;
     font-size: var(--text-sm);
@@ -393,20 +317,30 @@ const resultsId = 'site-search-results';
     color: rgb(var(--muted));
   }
 
-  .search__input::-webkit-search-decoration,
-  .search__input::-webkit-search-cancel-button {
-    appearance: none;
+  .search__submit {
+    position: absolute;
+    inset-block: 0.2rem;
+    inset-inline-end: 0.25rem;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: rgb(var(--ink));
+    cursor: pointer;
   }
 
   .search__hotkey {
     position: absolute;
     top: 50%;
-    right: 0.55rem;
+    right: 2.6rem;
     transform: translateY(-50%);
     padding: 0.12rem 0.38rem;
-    border: 1px solid rgba(var(--line), 0.7);
+    border: 1px solid light-dark(rgba(var(--line), 0.7), rgba(var(--line), 0.55));
     border-radius: 6px;
-    background: rgba(252, 248, 237, 0.8);
+    background: light-dark(rgba(252, 248, 237, 0.8), rgba(26, 35, 32, 0.85));
     color: rgb(var(--muted));
     font-family: var(--font-accent);
     font-size: 0.7rem;
@@ -417,11 +351,8 @@ const resultsId = 'site-search-results';
   .search__dropdown {
     position: absolute;
     top: calc(100% + 0.55rem);
-    left: 50%;
+    inset-inline: 0;
     z-index: 200;
-    width: min(42rem, calc(100vw - 2rem));
-    min-width: 100%;
-    transform: translateX(-50%);
     overflow: hidden;
     border: 2px solid rgba(var(--line), 0.65);
     border-radius: var(--radius-md);
@@ -439,7 +370,7 @@ const resultsId = 'site-search-results';
     margin: 0;
     padding: 0.35rem;
     list-style: none;
-    max-height: min(24rem, 70vh);
+    max-height: min(24rem, 65dvh);
     overflow: auto;
   }
 
@@ -459,13 +390,13 @@ const resultsId = 'site-search-results';
     border-radius: var(--radius-sm);
   }
 
-  .search__more-link:hover {
-    background: rgba(var(--accent-yellow-bg-rgb), 0.28);
-    color: var(--accent-hover);
+  .search__more-link:focus-visible {
+    outline-offset: -3px;
   }
 
-  .search__dropdown :global(.search__result) {
-    border-radius: var(--radius-sm);
+  .search__more-link:hover {
+    background: var(--search-hover);
+    color: var(--accent-hover);
   }
 
   .search__dropdown :global(.search__link) {
@@ -482,6 +413,7 @@ const resultsId = 'site-search-results';
     font-size: var(--text-sm);
     font-weight: 700;
     line-height: 1.35;
+    overflow-wrap: anywhere;
   }
 
   .search__dropdown :global(.search__meta) {
@@ -492,9 +424,9 @@ const resultsId = 'site-search-results';
     text-overflow: ellipsis;
   }
 
-  .search__dropdown :global(.search__result.is-active),
-  .search__dropdown :global(.search__result:hover) {
-    background: rgba(var(--accent-yellow-bg-rgb), 0.28);
+  .search__dropdown :global(.search__link[aria-selected="true"]),
+  .search__dropdown :global(.search__link:hover) {
+    background: var(--search-hover);
   }
 
   .search__dropdown :global(mark) {
@@ -504,41 +436,18 @@ const resultsId = 'site-search-results';
     padding: 0 0.1em;
   }
 
-  @media (prefers-color-scheme: dark) {
-    .search__toggle,
-    .search__input {
-      border-color: rgba(var(--line), 0.55);
-      background: rgba(0, 0, 0, 0.28);
-      color: rgb(var(--ink));
-    }
-
-    .search__hotkey {
-      background: rgba(26, 35, 32, 0.85);
-      border-color: rgba(var(--line), 0.55);
-    }
-
-    .search__dropdown :global(.search__result.is-active),
-    .search__dropdown :global(.search__result:hover) {
-      background: rgba(var(--accent-yellow-bg-rgb), 0.16);
-    }
-
-    .search__more-link:hover {
-      background: rgba(var(--accent-yellow-bg-rgb), 0.16);
-    }
-  }
-
   @media (max-width: 720px) {
-    .search {
+    .search[data-ready] {
       position: static;
       flex: 0 0 auto;
       max-width: none;
     }
 
-    .search__toggle {
+    .search[data-ready] .search__toggle {
       display: grid;
     }
 
-    .search__box {
+    .search[data-ready] .search__box {
       display: none;
       position: absolute;
       top: calc(100% + 0.55rem);
@@ -548,7 +457,7 @@ const resultsId = 'site-search-results';
       width: auto;
     }
 
-    .search.is-open .search__box {
+    .search[data-ready].is-open .search__box {
       display: block;
     }
 
@@ -557,16 +466,10 @@ const resultsId = 'site-search-results';
     }
 
     .search__input {
-      padding-right: 0.9rem;
+      padding-right: 2.5rem;
+      font-size: max(1rem, var(--text-sm));
       background: var(--paper-color);
       box-shadow: var(--shadow-soft);
-    }
-
-    .search__dropdown {
-      left: 0;
-      width: auto;
-      min-width: 0;
-      transform: none;
     }
   }
 </style>

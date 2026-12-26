@@ -85,7 +85,9 @@ for (const post of posts) {
   }
 
   .short-post:hover {
-    transform: translateY(-4px);
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateY(-4px);
+    }
     box-shadow: 0 4px 12px rgba(var(--gray), 0.15);
   }
 

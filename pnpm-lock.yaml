@@ -30,9 +30,6 @@ importers:
       astro:
         specifier: 7.5.3
         version: 7.5.3(@types/node@26.6.12)(yaml@2.9.1)
-      github-slugger:
-        specifier: 2.0.0
-        version: 2.0.0
       mdast-util-to-string:
         specifier: 4.0.0
         version: 4.0.0

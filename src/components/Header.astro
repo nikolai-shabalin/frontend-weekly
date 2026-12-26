@@ -57,8 +57,8 @@ import Search from './Search.astro';
     width: 2.2rem;
     aspect-ratio: 1;
     border-radius: 999px;
-    background: var(--accent-red);
-    color: #fff7ea;
+    background: light-dark(#b73328, var(--accent-red));
+    color: light-dark(#fff7ea, var(--text-on-bright));
     font-family: var(--font-heading);
     font-size: var(--text-sm);
     line-height: 1;
@@ -77,8 +77,8 @@ import Search from './Search.astro';
   }
 
   .support-button {
-    color: #fdf9ee;
-    background: var(--accent-green);
+    color: var(--text-on-bright);
+    background: light-dark(var(--accent-green), var(--accent));
     text-decoration: none;
     font-size: var(--text-sm);
     font-weight: 700;
@@ -89,7 +89,9 @@ import Search from './Search.astro';
   }
 
   .support-button:hover {
-    transform: translateY(-1px);
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateY(-1px);
+    }
     filter: saturate(110%);
   }
 
@@ -100,8 +102,6 @@ import Search from './Search.astro';
     }
 
     .support-button {
-      color: #11151d;
-      background: var(--accent);
       border-color: rgba(var(--accent-rgb), 0.4);
     }
   }
